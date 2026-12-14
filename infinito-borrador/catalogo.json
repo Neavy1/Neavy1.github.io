@@ -1,0 +1,34 @@
+{
+  "_como_agregar": "Para agregar un producto, copia un bloque de 'productos', cambia id (sin espacios), ref, nombre, seccion (Mujer u Hombre), la foto en media/productos/ y las tallas. 'foto': true si es una foto con fondo (no recortada). Si tiene colores, usa 'variantes' como el saco. Las referencias SAC-, CHQ-, BLU-, JEA- son provisionales hasta que la tienda dé las suyas; 10119, 10004 y 10039 son las de la tienda.",
+  "whatsapp": "573166578654",
+  "sedes": [
+    { "ciudad": "Buga", "direccion": "Calle 7 # 1-03 (principal)", "c": "#95b200" },
+    { "ciudad": "Buga", "direccion": "Calle 21 # 12-21", "c": "#ff7f02" },
+    { "ciudad": "Yotoco", "direccion": "Calle 4 # 5-41", "c": "#070566" },
+    { "ciudad": "Ginebra", "direccion": "Carrera 3 # 6-22", "c": "#ff7f02" },
+    { "ciudad": "San Pedro", "direccion": "Carrera 6 # 4-47", "c": "#95b200" },
+    { "ciudad": "Vijes", "direccion": "Ubicación en su página de enlaces", "c": "#070566" },
+    { "ciudad": "El Placer", "direccion": "Ubicación en su página de enlaces", "c": "#ff7f02" }
+  ],
+  "productos": [
+    {
+      "id": "saco", "ref": "SAC-H-001", "nombre": "Saco para hombre", "seccion": "Hombre",
+      "tallas": ["S", "M", "L", "XL", "2XL", "3XL"],
+      "variantes": [
+        { "id": "celeste", "ref": "SAC-H-001-CEL", "nombre": "Celeste", "img": "saco-celeste.webp", "c": "#9fc3e6", "tinte": "#e3eef9" },
+        { "id": "mostaza", "ref": "SAC-H-001-MOS", "nombre": "Mostaza", "img": "saco-mostaza.webp", "c": "#f2b01e", "tinte": "#fdf0cf" },
+        { "id": "blanco", "ref": "SAC-H-001-BLA", "nombre": "Blanco", "img": "saco-blanco.webp", "c": "#f1f1f4", "tinte": "#eef0f5" },
+        { "id": "rosado", "ref": "SAC-H-001-ROS", "nombre": "Rosado", "detalle": "con capota", "img": "buzo-rosado.webp", "c": "#f2b6c8", "tinte": "#fbe6ed" },
+        { "id": "negro", "ref": "SAC-H-001-NEG", "nombre": "Negro", "detalle": "con cremallera", "img": "buzo-negro.webp", "c": "#1d1d22", "tinte": "#ebebef" }
+      ]
+    },
+    { "id": "chaqueta", "ref": "CHQ-M-001", "nombre": "Chaqueta de jean", "seccion": "Mujer", "img": "chaqueta-jean.webp", "detalle": "Desgastada, corte corto" },
+    { "id": "blusa-dril", "ref": "BLU-M-002", "nombre": "Blusa de dril con cordón", "seccion": "Mujer", "img": "blusa-azul.webp", "detalle": "Mangas abombadas" },
+    { "id": "blusa-tropical", "ref": "BLU-M-003", "nombre": "Blusa estampada", "seccion": "Mujer", "img": "blusa-tropical.webp", "detalle": "Estampado tropical" },
+    { "id": "blusa-10119", "ref": "10119", "nombre": "Blusa Ref. 10119", "seccion": "Mujer", "img": "modelo-10119.webp", "foto": true, "tallas": ["Única"], "detalle": "Línea Infinita mujer" },
+    { "id": "blusa-10004", "ref": "10004", "nombre": "Blusa Ref. 10004", "seccion": "Mujer", "img": "modelo-10004.webp", "foto": true, "tallas": ["XL"] },
+    { "id": "blusa-10039", "ref": "10039", "nombre": "Blusa Ref. 10039", "seccion": "Mujer", "img": "modelo-10039.webp", "foto": true, "tallas": ["XL"], "detalle": "Con flor aplicada" },
+    { "id": "jean-mujer", "ref": "JEA-M-001", "nombre": "Jean de mujer", "seccion": "Mujer", "img": "jean-frente.webp", "vuelta": "jean-espalda.webp", "foto": true }
+  ],
+  "pintas": ["blusa-10119", "blusa-10004", "blusa-10039", "jean-mujer", "chaqueta", "blusa-dril", "blusa-tropical"]
+}

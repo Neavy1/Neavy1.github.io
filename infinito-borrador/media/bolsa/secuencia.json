@@ -1,0 +1,29 @@
+{
+  "cuadros": 120,
+  "h": {
+    "tamano": [
+      1280,
+      720
+    ],
+    "tesela": [
+      320,
+      180
+    ],
+    "columnas": 12,
+    "kb_cuadros": 1241,
+    "kb_hoja": 191
+  },
+  "v": {
+    "tamano": [
+      720,
+      1280
+    ],
+    "tesela": [
+      180,
+      320
+    ],
+    "columnas": 22,
+    "kb_cuadros": 1201,
+    "kb_hoja": 194
+  }
+}

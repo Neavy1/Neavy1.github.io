@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tiendas Infinito · catálogo (borrador)</title>
+<meta name="description" content="Borrador del catálogo de Tiendas Infinito: arma tu pedido y envíalo por WhatsApp.">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="preload" href="media/bolsa/hoja-h.webp" as="image" type="image/webp" media="(min-aspect-ratio: 5/6)">
+</head>
+<body>
+<a class="saltar" href="#catalogo">Ir al catálogo</a>
+
+<header class="barra">
+  <a class="logo" href="#inicio" aria-label="Infinito, inicio">
+    <svg viewBox="0 0 960 960" aria-hidden="true" id="logo-mini"></svg>
+    <span>Infinito</span>
+  </a>
+  <nav aria-label="Secciones">
+    <a href="#catalogo">Catálogo</a>
+    <a href="#tiendas">Tiendas</a>
+    <button class="carrito-boton" type="button" aria-label="Ver mi pedido, 0 productos">Mi pedido <b class="carrito-cuenta">0</b></button>
+  </nav>
+</header>
+
+<main>
+  <section class="inicio" id="inicio">
+    <canvas class="burbujas" aria-hidden="true"></canvas>
+    <div class="inicio__texto">
+      <h1>Moda y más para toda la familia.</h1>
+      <p>Ropa, pijamas, calzado y hogar en siete tiendas del Valle: Buga, Yotoco, Ginebra, San Pedro, Vijes y El Placer.</p>
+      <div class="acciones">
+        <a class="boton boton--lleno" href="#catalogo">Ver el catálogo</a>
+        <a class="boton" href="#tiendas">Encontrar mi tienda</a>
+      </div>
+    </div>
+    <p class="aviso-demo">Borrador de catálogo con fotos públicas de Tiendas Infinito. Los precios se confirman por WhatsApp.</p>
+  </section>
+
+  <section class="escenario" id="como-comprar" aria-labelledby="t-escenario">
+    <div class="escenario__fijo">
+      <canvas class="escenario__lienzo" aria-hidden="true"></canvas>
+      <h2 id="t-escenario" class="oculto">Cómo comprar en Infinito</h2>
+      <ol class="pasos">
+        <li class="paso"><strong>Elige lo que te gusta.</strong> Todo el catálogo en tu celular, con precio y tallas.</li>
+        <li class="paso"><strong>Pregunta a tu tienda.</strong> Un mensaje por WhatsApp a la sede que te queda cerca.</li>
+        <li class="paso"><strong>Pasa por ella.</strong> Te la apartan con tu nombre.</li>
+      </ol>
+      <div class="progreso" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <section class="vitrina" id="vitrina" aria-labelledby="t-vitrina">
+    <div class="vitrina__fijo">
+      <p class="vitrina__fondo" aria-hidden="true"><span>¡Para todos!</span></p>
+      <p class="vitrina__color" aria-hidden="true"></p>
+      <div class="vitrina__escena" aria-hidden="true"></div>
+      <div class="vitrina__intro">
+        <h2 id="t-vitrina">Recién llegado a la tienda</h2>
+        <p>Baja para verlo de cerca.</p>
+      </div>
+      <div class="vitrina__ficha" aria-live="polite">
+        <p class="ficha__linea">Hombre, colores nuevos</p>
+        <h3 class="ficha__nombre">Saco para hombre</h3>
+        <p class="ficha__color"></p>
+        <div class="ficha__colores" role="group" aria-label="Color del saco"></div>
+        <div class="ficha__tallas" role="group" aria-label="Talla"></div>
+        <p class="ficha__precio">Precio: pregúntalo en tu tienda.</p>
+        <button class="boton boton--lleno ficha__pedir" type="button">Agregar al pedido</button>
+        <p class="ficha__mensaje" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pinta" id="pinta" aria-labelledby="t-pinta">
+    <div class="pinta__cabeza">
+      <h2 id="t-pinta">Pruébate la pinta</h2>
+      <p>Arrastra, usa las flechas o toca una foto. Línea <em>Infinita mujer</em> y más.</p>
+    </div>
+    <div class="pinta__carrusel" tabindex="0" aria-roledescription="carrusel" aria-label="Pintas de la tienda">
+      <ul class="pinta__pista"></ul>
+    </div>
+    <div class="pinta__pie">
+      <button class="pinta__flecha" type="button" data-dir="-1" aria-label="Anterior">‹</button>
+      <div class="pinta__info" aria-live="polite"><strong></strong><span></span></div>
+      <button class="pinta__flecha" type="button" data-dir="1" aria-label="Siguiente">›</button>
+    </div>
+    <p class="pinta__accion"><button class="boton boton--lleno pinta__quiero" type="button">La quiero: elegir talla</button></p>
+  </section>
+
+  <section class="catalogo" id="catalogo" aria-labelledby="t-catalogo">
+    <div class="catalogo__cabeza">
+      <h2 id="t-catalogo">Todo lo de esta muestra</h2>
+      <p class="catalogo__nota">Fotos públicas de Tiendas Infinito, recortadas. Los precios se consultan en la tienda.</p>
+    </div>
+    <div class="filtros" role="group" aria-label="Filtrar por sección"></div>
+    <ul class="rejilla" aria-live="polite"></ul>
+  </section>
+
+  <section class="tiendas" id="tiendas" aria-labelledby="t-tiendas">
+    <h2 id="t-tiendas">Siete tiendas, una familia</h2>
+    <p>Sedes publicadas por Tiendas Infinito en su página de Facebook y en su página de enlaces.</p>
+    <ul class="sedes"></ul>
+  </section>
+</main>
+
+<footer class="pie">
+  <p>Borrador de catálogo de Tiendas Infinito. El pedido se arma aquí y se envía al WhatsApp de la tienda, que confirma precio, existencias y entrega. La página no guarda datos: tu pedido queda solo en tu teléfono hasta que lo envías.</p>
+</footer>
+
+<dialog class="detalle" aria-labelledby="detalle-nombre">
+  <form method="dialog" class="detalle__cerrar"><button aria-label="Cerrar">✕</button></form>
+  <div class="detalle__arte"></div>
+  <div class="detalle__info">
+    <p class="detalle__seccion"></p>
+    <h3 id="detalle-nombre"></h3>
+    <p class="detalle__precio"></p>
+    <fieldset class="detalle__colores"><legend>Color</legend><div></div></fieldset>
+    <fieldset class="detalle__tallas"><legend>Talla</legend><div></div></fieldset>
+    <p class="detalle__mensaje" aria-live="polite"></p>
+    <button class="boton boton--lleno detalle__pedir" type="button">Agregar al pedido</button>
+  </div>
+</dialog>
+
+<dialog class="pedido" aria-labelledby="pedido-titulo">
+  <div class="pedido__cabeza">
+    <h3 id="pedido-titulo">Mi pedido</h3>
+    <form method="dialog"><button class="pedido__cerrar" aria-label="Cerrar">✕</button></form>
+  </div>
+  <ul class="pedido__lista"></ul>
+  <p class="pedido__vacio">Todavía no has agregado nada. Elige una prenda, su color y su talla.</p>
+  <div class="pedido__datos">
+    <label>Tu nombre <input class="pedido__nombre" type="text" autocomplete="name" maxlength="60" placeholder="Para saber a quién apartarlo"></label>
+    <label>Tienda donde lo recoges
+      <select class="pedido__sede"></select>
+    </label>
+    <label>Nota (opcional) <input class="pedido__nota" type="text" maxlength="140" placeholder="Ej.: ¿hay en otro color?"></label>
+  </div>
+  <a class="boton boton--lleno pedido__enviar" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
+  <p class="pedido__ayuda">Se abre WhatsApp con el pedido ya escrito; solo tienes que tocar Enviar. La tienda te confirma precio y disponibilidad.</p>
+</dialog>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
