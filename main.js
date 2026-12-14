@@ -190,7 +190,7 @@
   }
   // Consola de MiIA
   const term = $('#termBody');
-  const script = ['> klk', '', 'Hola, Neavy.', 'Urgente  · 1 tarjeta rechazada', 'Hoy      · reunión 9:00', 'Siguiente· probar en staging', '', 'Listo. Aquí estoy.'];
+  const script = ['> klk', '', 'Hola, José.', 'Urgente  · 1 tarjeta rechazada', 'Hoy      · reunión 9:00', 'Siguiente· probar en staging', '', 'Listo. Aquí estoy.'];
   const fullText = script.join('\n');
   if (calm) term.textContent = fullText;
   else {
@@ -402,7 +402,7 @@
       const sm = document.createElement('small'); sm.textContent = 'Incluye ' + on.map(k => PIECES[k][1]).join('; ') + '. Empieza con una entrevista corta para entender tu contexto.';
       out.append(b, sm);
       cta.href = 'mailto:neabyop@gmail.com?subject=' + encodeURIComponent('Proyecto: ' + names.join(' + ')) +
-        '&body=' + encodeURIComponent('Hola, Neavy. Me interesa un proyecto con: ' + names.join(', ') + '.\n\nMi contexto: ');
+        '&body=' + encodeURIComponent('Hola, José. Me interesa un proyecto con: ' + names.join(', ') + '.\n\nMi contexto: ');
     };
     opts.forEach(o => o.addEventListener('click', () => {
       o.setAttribute('aria-pressed', o.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); refresh();
