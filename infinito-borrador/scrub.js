@@ -25,10 +25,10 @@ export class Secuencia {
     this.n = this.info.cuadros;
     this.#medir();
     new ResizeObserver(() => { this.#medir(); this.dibujar(this.avance, true); }).observe(this.canvas);
-    // Carga perezosa: empieza cuando la sección está a dos pantallas de distancia.
+    // Carga perezosa: empieza cuando la sección asoma (aún falta una pantalla para que se fije).
     await new Promise((listo) => {
-      const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); listo(); } },
-        { rootMargin: "200% 0px" });
+      const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting && x.intersectionRatio > 0)) { io.disconnect(); listo(); } },
+        { threshold: 0.01 }); // la sección empieza justo en el borde de la pantalla: "tocar" el borde cuenta como visible, por eso se exige que asome
       io.observe(this.canvas);
     });
     await this.#cargarJuego();

@@ -163,12 +163,13 @@ function textoPedido() {
   const nombre = panel.querySelector(".pedido__nombre").value.trim();
   const nota = panel.querySelector(".pedido__nota").value.trim();
   const sede = panel.querySelector(".pedido__sede").value;
+  const pago = panel.querySelector(".pedido__pago input:checked")?.value || "En la tienda";
   const lineas = pedido.lineas.map((l, i) => {
     const { p, ref, color } = datosDe(l);
     return `${i + 1}. ${p.nombre}${p.nombre.includes(ref) ? "" : ` (Ref. ${ref})`}${color ? ", color " + color : ""}${l.talla ? ", talla " + l.talla : ""}, cantidad ${l.cant}`;
   });
   return [`Hola, Tiendas Infinito. Quiero hacer este pedido (código ${pedido.codigo}):`, "", ...lineas, "",
-    `Recojo en: ${sede}`, nombre ? `Mi nombre: ${nombre}` : "", nota ? `Nota: ${nota}` : "", "",
+    `Recojo en: ${sede}`, `Forma de pago: ${pago}`, nombre ? `Mi nombre: ${nombre}` : "", nota ? `Nota: ${nota}` : "", "",
     "¿Me confirman precio y disponibilidad? Gracias."].filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n");
 }
 
@@ -244,7 +245,7 @@ function iniciarPedido() {
     }
   });
   panel.querySelector(".pedido__sede").addEventListener("change", (e) => { pedido.sede = e.target.value; pintarPedido(); });
-  panel.querySelectorAll(".pedido__nombre, .pedido__nota").forEach((x) => x.addEventListener("input", pintarPedido));
+  panel.querySelectorAll(".pedido__nombre, .pedido__nota, .pedido__pago input").forEach((x) => x.addEventListener("input", pintarPedido));
   pintarPedido();
 }
 
@@ -261,7 +262,7 @@ function iniciarVitrina() {
   const NUBE = [[.5, .48, 1], [.2, .24, .55], [.8, .26, .65], [.64, .84, .45], [.86, .7, .5], [.36, .12, .3], [.95, .45, .35], [.07, .36, .28]];
   const piezas = [...SACOS.map((s) => s.img), ...EXTRAS].slice(0, NUBE.length).map((src, i) => {
     const img = new Image();
-    img.src = M + src; img.alt = ""; img.className = "prenda-v"; img.decoding = "async"; img.draggable = false;
+    img.dataset.src = M + src; img.alt = ""; img.className = "prenda-v"; img.decoding = "async"; img.draggable = false;
     escena.appendChild(img);
     return { img, i, saco: i < SACOS.length, nube: NUBE[i], cur: null, aspecto: 1.1 };
   });
@@ -336,7 +337,7 @@ function iniciarVitrina() {
   const colores = ficha.querySelector(".ficha__colores"), tallas = ficha.querySelector(".ficha__tallas");
   const aviso = ficha.querySelector(".ficha__mensaje");
   ficha.querySelector(".ficha__nombre").textContent = SACO.nombre;
-  colores.innerHTML = SACOS.map((s, i) => `<button class="muestra" type="button" style="background-image:url(${M + s.img})"
+  colores.innerHTML = SACOS.map((s, i) => `<button class="muestra" type="button" data-bg="${M + s.img}"
     aria-label="${s.nombre}${s.detalle ? ", " + s.detalle : ""}" aria-pressed="${i === 0}"></button>`).join("");
   tallas.innerHTML = SACO.tallas.map((t) => `<button class="talla" type="button" aria-pressed="false">${t}</button>`).join("");
   const mostrarColor = () => {
@@ -362,9 +363,15 @@ function iniciarVitrina() {
   });
   mostrarColor();
 
+  // Las fotos se piden cuando la vitrina está a una pantalla de distancia, no al abrir la página.
+  const cargar = () => {
+    piezas.forEach((p) => { if (!p.img.src) p.img.src = p.img.dataset.src; });
+    colores.querySelectorAll(".muestra").forEach((b) => { b.style.backgroundImage = `url(${b.dataset.bg})`; });
+  };
+  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { cargar(); io.disconnect(); } }, { rootMargin: "100% 0px" }).observe(seccion);
   medir();
   addEventListener("resize", () => { medir(); pintar(performance.now(), true); });
-  if (quieto.matches) { Promise.all(piezas.map((p) => p.img.decode().catch(() => {}))).then(() => pintar(0, true)); return; }
+  if (quieto.matches) { cargar(); Promise.all(piezas.map((p) => p.img.decode().catch(() => {}))).then(() => pintar(0, true)); return; }
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; seguir(); }, { rootMargin: "20% 0px" }).observe(seccion);
   document.addEventListener("visibilitychange", seguir);
   pintar(performance.now(), true);
@@ -412,10 +419,15 @@ function iniciarPinta() {
   puntos.innerHTML = PINTAS.map((p, i) => `<button type="button" aria-label="${p.nombre}"></button>`).join("");
   const cartas = [...pista.children];
   const tonos = new Array(n).fill("#c9cbe0");
-  PINTAS.forEach((p, i) => colorDominante(M + (p.variantes ? p.variantes[0].img : p.img)).then((c) => {
-    tonos[i] = c; cartas[i].querySelector(".marco").style.setProperty("--c", c);
-    if (i === mod(Math.round(objetivo))) seccion.style.setProperty("--tono", c);
-  }));
+  // El color de ambiente se calcula cuando el carrusel está a una pantalla: así sus fotos no se bajan al abrir la página.
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    PINTAS.forEach((p, i) => colorDominante(M + (p.variantes ? p.variantes[0].img : p.img)).then((c) => {
+      tonos[i] = c; cartas[i].querySelector(".marco").style.setProperty("--c", c);
+      if (i === mod(Math.round(objetivo))) seccion.style.setProperty("--tono", c);
+    }));
+  }, { rootMargin: "100% 0px" }).observe(seccion);
 
   let pos = 0, vel = 0, objetivo = 0, raf = 0, arrastre = null, actual = -1;
   const separacion = () => cartas[0].offsetWidth * (caja.clientWidth < 760 ? 0.66 : 0.8);
@@ -603,7 +615,7 @@ function abrirDetalle(p, arte) {
   actual = p; arteOrigen = arte; talla = p.tallas && p.tallas.length === 1 ? p.tallas[0] : null;
   dialogo.querySelector(".detalle__seccion").textContent = `${p.seccion}, Ref. ${p.variantes ? p.variantes[varianteDe.get(p.id)].ref : p.ref}`;
   dialogo.querySelector("#detalle-nombre").textContent = p.nombre;
-  dialogo.querySelector(".detalle__precio").textContent = "Precio: te lo confirman por WhatsApp";
+  dialogo.querySelector(".detalle__precio").textContent = "Precio: te lo confirman por WhatsApp. Separado o Sistecrédito.";
   pintarDetalleArte();
   const colores = dialogo.querySelector(".detalle__colores");
   colores.hidden = !p.variantes;
