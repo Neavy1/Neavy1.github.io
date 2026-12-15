@@ -133,14 +133,18 @@ const varianteDe = new Map(PRODUCTOS.filter((p) => p.variantes).map((p) => [p.id
 const imagenDe = (p) => M + (p.variantes ? p.variantes[varianteDe.get(p.id)].img : p.img);
 
 // Cambia con transición de vista si se puede; si no, directo.
-function transicion(cambio) {
-  if (!document.startViewTransition || quieto.matches) { cambio(); return Promise.resolve(); }
+// En el celular el detalle es una hoja que sube desde abajo: ahí la transición compartida estorba.
+const angosta = matchMedia("(max-width: 760px)");
+function transicion(cambio, { tambienEnCelular = true } = {}) {
+  if (!document.startViewTransition || quieto.matches || (!tambienEnCelular && angosta.matches)) { cambio(); return Promise.resolve(); }
   return document.startViewTransition(cambio).finished;
 }
 
 /* ---------- Pedido: se arma en la página y se envía al WhatsApp de la tienda ---------- */
 const CLAVE = "infinito-pedido-v1";
-const botonCarrito = document.querySelector(".carrito-boton");
+const botonesPedido = () => [...document.querySelectorAll(".abrir-pedido[aria-label]")];
+// El contador visible: el de la barra inferior en el celular, el de arriba en el computador.
+const cuentaVisible = () => [...document.querySelectorAll(".carrito-cuenta")].find((c) => c.getClientRects().length && c.offsetParent) || document.querySelector(".carrito-cuenta");
 const panel = document.querySelector(".pedido");
 let pedido = (() => {
   try {
@@ -175,8 +179,9 @@ function textoPedido() {
 
 function pintarPedido() {
   const total = pedido.lineas.reduce((s, l) => s + l.cant, 0);
-  botonCarrito.querySelector(".carrito-cuenta").textContent = total;
-  botonCarrito.setAttribute("aria-label", `Ver mi pedido, ${total} ${total === 1 ? "producto" : "productos"}`);
+  document.querySelectorAll(".carrito-cuenta").forEach((c) => { c.textContent = total; });
+  botonesPedido().forEach((b) => b.setAttribute("aria-label", `Ver mi pedido, ${total} ${total === 1 ? "producto" : "productos"}`));
+  panel.querySelector(".pedido__vaciar").hidden = pedido.lineas.length === 0;
   panel.querySelector(".pedido__lista").innerHTML = pedido.lineas.map((l, i) => {
     const { p, ref, img, color } = datosDe(l);
     return `<li class="linea" data-i="${i}">
@@ -196,7 +201,7 @@ function pintarPedido() {
 
 // La foto "vuela" al botón del pedido y el número salta.
 function volar(img) {
-  const cuenta = botonCarrito.querySelector(".carrito-cuenta");
+  const cuenta = cuentaVisible();
   const saltar = () => { cuenta.classList.remove("salta"); void cuenta.offsetWidth; cuenta.classList.add("salta"); };
   if (!img || quieto.matches || !img.animate) return saltar();
   const a = img.getBoundingClientRect(), b = cuenta.getBoundingClientRect();
@@ -213,23 +218,52 @@ function volar(img) {
   ], { duration: 750, easing: "cubic-bezier(.5,0,.2,1)" }).onfinish = () => { c.remove(); saltar(); };
 }
 
-// Devuelve el texto para mostrar al lado del botón: confirmación o error.
+// Aviso flotante sobre la barra inferior: "Agregado …" con un botón para ver el pedido.
+let esperaAviso = 0;
+function avisar(texto) {
+  const a = document.querySelector(".aviso-pedido");
+  a.querySelector(".aviso-pedido__texto").textContent = texto;
+  a.hidden = false;
+  clearTimeout(esperaAviso);
+  const ocultar = () => { esperaAviso = setTimeout(() => { a.hidden = true; }, 7000); };
+  a.onpointerenter = () => clearTimeout(esperaAviso); // no se va mientras el dedo o el mouse están encima
+  a.onpointerleave = ocultar;
+  ocultar();
+}
+const faltaTalla = (p, talla) => !!(p.tallas && p.tallas.length > 1 && !talla);
+// Señala el grupo de tallas (se sacude y se resalta) en vez de mostrar un texto que empuja el botón.
+function pedirTalla(grupo) {
+  grupo.classList.remove("falta-talla"); void grupo.offsetWidth; grupo.classList.add("falta-talla");
+  grupo.scrollIntoView({ block: "center", behavior: quieto.matches ? "auto" : "smooth" });
+  setTimeout(() => grupo.classList.remove("falta-talla"), 1600);
+}
+
 function agregar({ pid, vid, talla }, img) {
   const p = porId(pid);
-  if (p.tallas && p.tallas.length > 1 && !talla) return { error: true, texto: "Elige una talla primero." };
+  if (faltaTalla(p, talla)) return { error: true, texto: "Elige una talla primero." };
   if (p.tallas && p.tallas.length === 1) talla = talla || p.tallas[0];
   const igual = pedido.lineas.find((l) => l.pid === pid && l.vid === vid && l.talla === talla);
   if (igual) igual.cant += 1; else pedido.lineas.push({ pid, vid, talla, cant: 1 });
   pintarPedido();
   volar(img);
   const { color } = datosDe({ pid, vid, talla, cant: 1 });
-  return { texto: `Agregado: ${p.nombre}${color ? " " + color : ""}${talla ? ", talla " + talla : ""}. Lo ves en «Mi pedido».` };
+  const texto = `Agregado: ${p.nombre}${color ? " " + color : ""}${talla ? ", talla " + talla : ""}.`;
+  avisar(texto);
+  return { texto };
 }
 
 function iniciarPedido() {
   panel.querySelector(".pedido__sede").innerHTML = SEDES.map((s) => `<option value="${s.ciudad}, ${s.direccion}">${s.ciudad}, ${s.direccion}</option>`).join("");
   if (pedido.sede) panel.querySelector(".pedido__sede").value = pedido.sede;
-  botonCarrito.addEventListener("click", () => { pintarPedido(); panel.showModal(); });
+  document.querySelectorAll(".abrir-pedido").forEach((b) => b.addEventListener("click", () => {
+    document.querySelector(".aviso-pedido").hidden = true;
+    if (dialogo.open) dialogo.close();
+    pintarPedido(); panel.showModal();
+  }));
+  panel.querySelector(".pedido__vaciar").addEventListener("click", () => {
+    if (!confirm("¿Vaciar tu pedido?")) return;
+    pedido.lineas = []; pintarPedido();
+  });
   panel.addEventListener("click", (e) => {
     if (e.target === panel) return panel.close();
     const b = e.target.closest(".linea__cant button");
@@ -241,7 +275,11 @@ function iniciarPedido() {
     }
     if (e.target.closest(".pedido__enviar") && pedido.lineas.length) {
       // El enlace abre WhatsApp; el pedido queda guardado por si la persona vuelve. Uno nuevo lleva otro código.
-      setTimeout(() => { pedido = { codigo: nuevoCodigo(), sede: pedido.sede, lineas: [] }; pintarPedido(); panel.close(); }, 400);
+      const codigo = pedido.codigo;
+      setTimeout(() => {
+        pedido = { codigo: nuevoCodigo(), sede: pedido.sede, lineas: [] }; pintarPedido(); panel.close();
+        avisar(`Listo: tu pedido ${codigo} quedó escrito en WhatsApp. Solo toca Enviar allá.`);
+      }, 400);
     }
   });
   panel.querySelector(".pedido__sede").addEventListener("change", (e) => { pedido.sede = e.target.value; pintarPedido(); });
@@ -283,7 +321,7 @@ function iniciarVitrina() {
     // B. La cámara entra: todo se abre y lo que pasa cerca se desenfoca y se va.
     const d = tramo(avance, 0.1, 0.4);
     if (d > 0) {
-      const z2 = z + d * 0.95, abre = 1 + d * 1.4;
+      const z2 = z + d * (celular ? 0.5 : 0.95), abre = 1 + d * (celular ? 0.45 : 1.4);
       x = W / 2 + (x - W / 2) * abre; y = H / 2 + (y - H / 2) * abre;
       s = 0.45 + 0.75 * z2; b = Math.abs(z2 - 1) * 9; o = 1 - tramo(z2, 1.25, 1.75);
     }
@@ -324,7 +362,7 @@ function iniciarVitrina() {
       st.visibility = o < 0.01 ? "hidden" : "visible";
     }
     fondo.style.transform = `translateX(${(10 - avance * 55).toFixed(2)}%)`;
-    fondo.style.opacity = (1 - tramo(avance, 0.62, 0.78)).toFixed(3);
+    fondo.style.opacity = ((celular ? 0.45 : 1) * (1 - tramo(avance, 0.62, 0.78))).toFixed(3);
     intro.style.opacity = (1 - tramo(avance, 0.06, 0.16)).toFixed(3);
     palabra.style.opacity = tramo(avance, 0.7, 0.86).toFixed(3);
     ficha.classList.toggle("visible", avance > 0.78);
@@ -358,8 +396,8 @@ function iniciarVitrina() {
     aviso.textContent = ""; aviso.classList.remove("error");
   });
   ficha.querySelector(".ficha__pedir").addEventListener("click", () => {
-    const r = agregar({ pid: SACO.id, vid: SACOS[elegido].id, talla }, piezas[elegido].img);
-    aviso.textContent = r.texto; aviso.classList.toggle("error", !!r.error);
+    if (faltaTalla(SACO, talla)) return pedirTalla(tallas);
+    agregar({ pid: SACO.id, vid: SACOS[elegido].id, talla }, piezas[elegido].img);
   });
   mostrarColor();
 
@@ -632,12 +670,12 @@ function abrirDetalle(p, arte) {
     arte.style.viewTransitionName = "";
     dialogo.querySelector(".detalle__arte").style.viewTransitionName = "arte-activo";
     dialogo.showModal();
-  });
+  }, { tambienEnCelular: false });
 }
 
 function cerrarDetalle() {
   const arteDetalle = dialogo.querySelector(".detalle__arte");
-  transicion(() => {
+  return transicion(() => {
     arteDetalle.style.viewTransitionName = "";
     dialogo.close();
     if (arteOrigen) {
@@ -649,7 +687,7 @@ function cerrarDetalle() {
       }
       arteOrigen.style.viewTransitionName = "arte-activo";
     }
-  }).then(() => { if (arteOrigen) arteOrigen.style.viewTransitionName = ""; });
+  }, { tambienEnCelular: false }).then(() => { if (arteOrigen) arteOrigen.style.viewTransitionName = ""; });
 }
 
 dialogo.addEventListener("click", (e) => {
@@ -668,9 +706,10 @@ dialogo.addEventListener("click", (e) => {
     dialogo.querySelectorAll(".detalle__tallas .talla").forEach((x) => x.setAttribute("aria-pressed", x === t));
   }
   if (e.target.closest(".detalle__pedir")) {
+    if (faltaTalla(actual, talla)) return pedirTalla(dialogo.querySelector(".detalle__tallas"));
     const v = actual.variantes ? actual.variantes[varianteDe.get(actual.id)].id : undefined;
-    const r = agregar({ pid: actual.id, vid: v, talla }, dialogo.querySelector(".detalle__arte img"));
-    aviso.textContent = r.texto; aviso.classList.toggle("error", !!r.error);
+    const datos = { pid: actual.id, vid: v, talla }, origen = arteOrigen;
+    cerrarDetalle().then(() => agregar(datos, origen?.querySelector("img")));
   }
 });
 dialogo.querySelector(".detalle__cerrar").addEventListener("submit", (e) => { e.preventDefault(); cerrarDetalle(); });

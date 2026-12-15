@@ -330,3 +330,63 @@ a { color: inherit; }
   .vitrina { height: auto; }
   .vitrina__fijo { position: relative; }
 }
+
+/* ===== Experiencia en celular (2026-12-15): recorrido como clienta, fricciones corregidas ===== */
+main > section { scroll-margin-top: 76px; } /* que la cabecera fija no tape el título al saltar a una sección */
+/* Barra inferior: la navegación y el pedido al alcance del pulgar */
+.barra-movil { display: none; }
+.aviso-pedido { position: fixed; left: 50%; bottom: 24px; z-index: 40; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 28px);
+  padding: 12px 12px 12px 18px; border-radius: 18px; background: var(--tinta); color: #fff; box-shadow: 0 18px 40px -16px rgb(7 5 102 / .6);
+  transform: translate(-50%, 0); transition: transform .45s var(--rebote), opacity .3s; }
+.aviso-pedido[hidden] { display: flex; opacity: 0; pointer-events: none; transform: translate(-50%, 24px); }
+.aviso-pedido__texto { font-weight: 500; font-size: .95rem; line-height: 1.3; }
+.aviso-pedido__ver { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--naranja); color: #fff; font: 600 .95rem inherit; font-family: inherit; cursor: pointer; }
+/* Talla que falta: se señala en el grupo de tallas, sin texto que empuje el botón */
+@keyframes falta { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+.falta-talla { animation: falta .45s ease; }
+.falta-talla .talla { border-color: var(--naranja); background: #fff6ee; }
+.pedido__cabeza { gap: 10px; }
+.pedido__cabeza h3 { flex: 1; }
+.pedido__vaciar { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: none; color: var(--pizarra); font: 500 .95rem inherit; font-family: inherit; text-decoration: underline; cursor: pointer; }
+.pedido__pie { position: sticky; bottom: -26px; margin: 0 -22px -26px; padding: 14px 22px 22px; background: linear-gradient(rgb(255 255 255 / 0), #fff 22%); display: grid; gap: 8px; }
+.pinta__puntos button { position: relative; width: 26px; height: 26px; background: none; }
+.pinta__puntos button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; border-radius: 99px; background: #c9cbe0;
+  transform: translate(-50%, -50%); transition: width .4s var(--curva), background .3s; }
+.pinta__puntos button[aria-current="true"] { width: 36px; background: none; }
+.pinta__puntos button[aria-current="true"]::before { width: 28px; background: var(--tinta); }
+.aviso-demo { font-size: .875rem; }
+
+@media (max-width: 760px) {
+  body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .barra { inset: 10px 10px auto; }
+  .barra nav { display: none; } /* en el celular la navegación vive abajo */
+  .barra-movil { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .92); backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: 0 -1px 0 var(--linea), 0 -10px 30px -20px rgb(7 5 102 / .35); }
+  .barra-movil a, .barra-movil button { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding: 6px 2px; border: 0; background: none;
+    color: var(--tinta); font: 500 .78rem/1.1 inherit; font-family: inherit; text-decoration: none; border-radius: 14px; cursor: pointer; position: relative; }
+  .barra-movil svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .barra-movil__pedido { background: var(--tinta) !important; color: #fff !important; }
+  .barra-movil .carrito-cuenta { position: absolute; top: 2px; right: calc(50% - 26px); min-width: 22px; height: 22px; font-size: .78rem; }
+  .aviso-pedido { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  /* Secciones con desplazamiento más cortas: llegar antes al producto */
+  .vitrina { height: 280vh; }
+  .escenario { height: 230vh; }
+  /* Detalle como hoja que sube desde abajo, con la foto completa y el botón siempre visible */
+  .detalle { width: 100%; max-width: none; margin: auto 0 0; max-height: 92svh; border-radius: 26px 26px 0 0; }
+  .detalle[open] { animation: sube .45s var(--curva); }
+  @keyframes sube { from { transform: translateY(40px); opacity: .4; } }
+  .detalle__arte { height: 36svh; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .detalle__arte img { width: auto; height: auto; max-width: 86%; max-height: 90%; }
+  .detalle__arte.foto img { width: 100%; height: 100%; max-width: none; }
+  .detalle__info { padding: 20px 20px 0; gap: 12px; }
+  .detalle h3 { font-size: 1.9rem; }
+  .detalle__precio { font-size: 1rem; font-weight: 500; color: var(--pizarra); }
+  .detalle__pedir { position: sticky; bottom: 0; margin: 4px -20px 0; border-radius: 0; min-height: 60px; padding-bottom: env(safe-area-inset-bottom); }
+  .detalle__cerrar { position: absolute; }
+  /* Tallas en una sola fila */
+  .detalle__tallas > div, .ficha__tallas { flex-wrap: nowrap; }
+  .detalle__tallas .talla, .ficha__tallas .talla { flex: 1 1 0; min-width: 0; padding: 0; }
+  .muestra-chica { width: 34px; height: 34px; }
+  .pedido { height: 92svh; }
+}
