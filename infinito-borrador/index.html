@@ -80,17 +80,22 @@
   <section class="pinta" id="pinta" aria-labelledby="t-pinta">
     <div class="pinta__cabeza">
       <h2 id="t-pinta">Pruébate la pinta</h2>
-      <p>Arrastra, usa las flechas o toca una foto. Línea <em>Infinita mujer</em> y más.</p>
+      <p>Desliza, usa las flechas o toca una foto. Línea <em>Infinita mujer</em> y más.</p>
     </div>
-    <div class="pinta__carrusel" tabindex="0" aria-roledescription="carrusel" aria-label="Pintas de la tienda">
+    <div class="pinta__carrusel" tabindex="0" aria-roledescription="carrusel" aria-label="Pintas de la tienda. Usa las flechas del teclado.">
+      <div class="pinta__brillo" aria-hidden="true"></div>
       <ul class="pinta__pista"></ul>
     </div>
+    <div class="pinta__puntos" role="group" aria-label="Ir a una pinta"></div>
     <div class="pinta__pie">
       <button class="pinta__flecha" type="button" data-dir="-1" aria-label="Anterior">‹</button>
       <div class="pinta__info" aria-live="polite"><strong></strong><span></span></div>
       <button class="pinta__flecha" type="button" data-dir="1" aria-label="Siguiente">›</button>
     </div>
-    <p class="pinta__accion"><button class="boton boton--lleno pinta__quiero" type="button">La quiero: elegir talla</button></p>
+    <p class="pinta__accion">
+      <button class="boton pinta__espalda" type="button" hidden>Ver de espaldas</button>
+      <button class="boton boton--lleno pinta__quiero" type="button">La quiero: elegir talla</button>
+    </p>
   </section>
 
   <section class="catalogo" id="catalogo" aria-labelledby="t-catalogo">

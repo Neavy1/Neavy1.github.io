@@ -370,72 +370,179 @@ function iniciarVitrina() {
   pintar(performance.now(), true);
 }
 
-/* ---------- 4. Pruébate la pinta: carrusel 3D que se arrastra ---------- */
+/* ---------- 4. Pruébate la pinta: carrusel 3D en bucle, con inercia, color de ambiente y piso ---------- */
+// Color dominante de una foto (promedio de lo que no es casi blanco ni transparente), para el brillo de fondo.
+function colorDominante(src) {
+  return new Promise((listo) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 24;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200 || d[i] + d[i + 1] + d[i + 2] > 700) continue;
+        r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+      }
+      listo(n ? `rgb(${Math.round(r / n)} ${Math.round(g / n)} ${Math.round(b / n)})` : "#c9cbe0");
+    };
+    img.onerror = () => listo("#c9cbe0");
+    img.src = src;
+  });
+}
+
 function iniciarPinta() {
-  const caja = document.querySelector(".pinta__carrusel");
+  const seccion = document.querySelector(".pinta");
+  const caja = seccion.querySelector(".pinta__carrusel");
   const pista = caja.querySelector(".pinta__pista");
-  const info = document.querySelector(".pinta__info");
+  const info = seccion.querySelector(".pinta__info");
+  const puntos = seccion.querySelector(".pinta__puntos");
+  const espalda = seccion.querySelector(".pinta__espalda");
+  const n = PINTAS.length;
+  const mod = (a) => ((a % n) + n) % n;
+  const fina = matchMedia("(hover: hover) and (pointer: fine)");
   pista.innerHTML = PINTAS.map((p, i) => `
     <li class="pinta__carta${p.foto ? "" : " recorte"}" data-i="${i}" aria-label="${p.nombre}">
-      <img src="${M + (p.variantes ? p.variantes[0].img : p.img)}" alt="${p.nombre}" loading="lazy" draggable="false">
-      ${p.vuelta ? `<img class="vuelta" src="${M + p.vuelta}" alt="${p.nombre}, de espaldas" loading="lazy" draggable="false">` : ""}
+      <div class="marco">
+        <img src="${M + (p.variantes ? p.variantes[0].img : p.img)}" alt="${p.nombre}" loading="lazy" draggable="false">
+        ${p.vuelta ? `<img class="vuelta" src="${M + p.vuelta}" alt="${p.nombre}, de espaldas" loading="lazy" draggable="false">` : ""}
+        <div class="rotulo"><span>${p.nombre}</span><small>Ref. ${p.ref}</small></div>
+      </div>
+      <div class="piso" aria-hidden="true"></div>
     </li>`).join("");
+  puntos.innerHTML = PINTAS.map((p, i) => `<button type="button" aria-label="${p.nombre}"></button>`).join("");
   const cartas = [...pista.children];
-  let actual = 0, objetivo = 0, raf = 0, arrastre = null;
-  const anuncio = () => {
-    const p = PINTAS[Math.round(objetivo)];
-    const extra = [p.detalle, p.tallas ? "talla " + p.tallas.join(", ") : "", p.vuelta ? "pasa el puntero para verlo de espaldas" : ""].filter(Boolean).join("; ");
+  const tonos = new Array(n).fill("#c9cbe0");
+  PINTAS.forEach((p, i) => colorDominante(M + (p.variantes ? p.variantes[0].img : p.img)).then((c) => {
+    tonos[i] = c; cartas[i].querySelector(".marco").style.setProperty("--c", c);
+    if (i === mod(Math.round(objetivo))) seccion.style.setProperty("--tono", c);
+  }));
+
+  let pos = 0, vel = 0, objetivo = 0, raf = 0, arrastre = null, actual = -1;
+  const separacion = () => cartas[0].offsetWidth * (caja.clientWidth < 760 ? 0.66 : 0.8);
+  const distancia = (i, p) => { let d = mod(i - p + n / 2) - n / 2; return d; }; // en bucle: la más corta
+
+  function anunciar() {
+    const i = mod(Math.round(objetivo));
+    if (i === actual) return;
+    actual = i;
+    const p = PINTAS[i];
+    const extra = [p.detalle, p.tallas ? "talla " + p.tallas.join(", ") : ""].filter(Boolean).join("; ");
     info.querySelector("strong").textContent = p.nombre;
-    info.querySelector("span").textContent = `${extra ? extra + ". " : ""}${Math.round(objetivo) + 1} de ${PINTAS.length}.`;
-  };
-  const colocar = () => {
-    const sep = Math.min(caja.clientWidth * 0.26, 300);
+    info.querySelector("span").textContent = `${extra ? extra + ". " : ""}${i + 1} de ${n}.`;
+    puntos.querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
+    cartas.forEach((c, k) => c.classList.toggle("activa", k === i));
+    seccion.style.setProperty("--tono", tonos[i]);
+    espalda.hidden = !p.vuelta;
+    espalda.textContent = cartas[i].classList.contains("de-espaldas") ? "Ver de frente" : "Ver de espaldas";
+  }
+
+  function colocar() {
+    const sep = separacion();
     cartas.forEach((c, i) => {
-      const d = i - actual, a = Math.abs(d);
-      c.style.transform = `translate(-50%, -50%) translateX(${(d * sep).toFixed(1)}px) translateZ(${(-a * 170).toFixed(1)}px) rotateY(${(-d * 26).toFixed(2)}deg)`;
-      c.style.filter = a > 0.05 ? `blur(${Math.min(a * 2.2, 6).toFixed(2)}px) saturate(${(1 - Math.min(a, 1) * 0.3).toFixed(2)})` : "";
-      c.style.opacity = sujetar(1.25 - a * 0.28, 0, 1).toFixed(3);
+      const d = distancia(i, pos), a = Math.abs(d);
+      c.style.transform = `translate(-50%, -50%) translateX(${(d * sep).toFixed(1)}px) translateZ(${(-a * 190).toFixed(1)}px) rotateY(${(-d * 24).toFixed(2)}deg) scale(${(1 - Math.min(a, 3) * 0.04).toFixed(3)})`;
+      c.style.filter = a > 0.05 ? `blur(${Math.min(a * 2.4, 6).toFixed(2)}px) saturate(${(1 - Math.min(a, 1) * 0.35).toFixed(2)})` : "";
+      c.style.opacity = sujetar(1.3 - a * 0.32, 0, 1).toFixed(3);
       c.style.zIndex = String(100 - Math.round(a * 10));
-      c.style.visibility = a > 3.6 ? "hidden" : "visible";
+      c.style.visibility = a > 2.9 ? "hidden" : "visible";
+      c.style.setProperty("--rotulo", sujetar(1 - a * 2.2, 0, 1).toFixed(3));
     });
-  };
-  const animar = () => {
-    actual += (objetivo - actual) * (quieto.matches ? 1 : 0.14);
-    if (Math.abs(objetivo - actual) < 0.001) actual = objetivo;
+  }
+
+  // Resorte: llega al objetivo con un leve rebote, como algo con peso.
+  function animar() {
+    if (!arrastre) {
+      vel = vel * 0.74 + (objetivo - pos) * 0.085;
+      pos += vel;
+      if (Math.abs(objetivo - pos) < 0.0008 && Math.abs(vel) < 0.0008) { pos = objetivo; vel = 0; }
+    }
     colocar();
-    raf = actual !== objetivo || arrastre ? requestAnimationFrame(animar) : 0;
-  };
-  const ir = (n) => { objetivo = sujetar(n, 0, PINTAS.length - 1); anuncio(); if (!raf) raf = requestAnimationFrame(animar); };
-  document.querySelectorAll(".pinta__flecha").forEach((b) => b.addEventListener("click", () => ir(Math.round(objetivo) + Number(b.dataset.dir))));
-  document.querySelector(".pinta__quiero").addEventListener("click", () => {
-    const i = Math.round(objetivo);
-    abrirDetalle(PINTAS[i], cartas[i]);
-  });
+    raf = arrastre || pos !== objetivo || vel ? requestAnimationFrame(animar) : 0;
+  }
+  const mover = () => { if (quieto.matches) { pos = objetivo; vel = 0; colocar(); } else if (!raf) raf = requestAnimationFrame(animar); };
+  const ir = (destino) => { objetivo = destino; anunciar(); mover(); };
+  const irA = (i) => ir(Math.round(objetivo) + distancia(i, Math.round(objetivo)));
+  const paso = (k) => ir(Math.round(objetivo) + k);
+
+  seccion.querySelectorAll(".pinta__flecha").forEach((b) => b.addEventListener("click", () => paso(Number(b.dataset.dir))));
+  puntos.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) irA([...puntos.children].indexOf(b)); });
+  seccion.querySelector(".pinta__quiero").addEventListener("click", () => { const i = mod(Math.round(objetivo)); abrirDetalle(PINTAS[i], cartas[i].querySelector(".marco")); });
+  espalda.addEventListener("click", () => { cartas[mod(Math.round(objetivo))].classList.toggle("de-espaldas"); actual = -1; anunciar(); });
   caja.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") { ir(Math.round(objetivo) + 1); e.preventDefault(); }
-    if (e.key === "ArrowLeft") { ir(Math.round(objetivo) - 1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { paso(1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { paso(-1); e.preventDefault(); }
+    if (e.key === "Enter") seccion.querySelector(".pinta__quiero").click();
   });
+
+  // Arrastre con inercia: al soltar, la velocidad decide cuántas tarjetas avanza.
   caja.addEventListener("pointerdown", (e) => {
-    arrastre = { x: e.clientX, inicio: objetivo, movio: false };
-    caja.setPointerCapture(e.pointerId); caja.classList.add("arrastrando");
-  });
-  caja.addEventListener("pointermove", (e) => {
-    if (!arrastre) return;
-    const dx = e.clientX - arrastre.x;
-    if (Math.abs(dx) > 6) arrastre.movio = true;
-    objetivo = sujetar(arrastre.inicio - dx / Math.min(caja.clientWidth * 0.26, 300), -0.4, PINTAS.length - 0.6);
+    if (e.button > 0) return;
+    arrastre = { x: e.clientX, inicio: pos, movio: false, carta: e.target.closest(".pinta__carta"), muestras: [{ t: e.timeStamp, x: e.clientX }] };
+    caja.setPointerCapture(e.pointerId); caja.classList.add("arrastrando"); vel = 0;
     if (!raf) raf = requestAnimationFrame(animar);
   });
+  caja.addEventListener("pointermove", (e) => {
+    if (arrastre) {
+      const dx = e.clientX - arrastre.x;
+      if (Math.abs(dx) > 6) arrastre.movio = true;
+      pos = arrastre.inicio - dx / separacion();
+      arrastre.muestras.push({ t: e.timeStamp, x: e.clientX });
+      if (arrastre.muestras.length > 6) arrastre.muestras.shift();
+      return;
+    }
+    // Inclinación y brillo de la tarjeta activa con el puntero (solo con mouse).
+    const carta = e.target.closest?.(".pinta__carta.activa");
+    if (!fina.matches || quieto.matches) return;
+    cartas.forEach((c) => { if (c !== carta) limpiarInclinacion(c); });
+    if (!carta) return;
+    const r = carta.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    const m = carta.querySelector(".marco").style;
+    m.setProperty("--ry", ((px - 0.5) * 12).toFixed(2) + "deg");
+    m.setProperty("--rx", ((0.5 - py) * 10).toFixed(2) + "deg");
+    m.setProperty("--gx", (px * 100).toFixed(1) + "%"); m.setProperty("--gy", (py * 100).toFixed(1) + "%");
+    m.setProperty("--brillo", "1");
+  });
+  const limpiarInclinacion = (c) => { const m = c.querySelector(".marco").style; m.setProperty("--rx", "0deg"); m.setProperty("--ry", "0deg"); m.setProperty("--brillo", "0"); };
+  caja.addEventListener("pointerleave", () => cartas.forEach(limpiarInclinacion));
   const soltar = (e) => {
     if (!arrastre) return;
-    const toco = !arrastre.movio && e.target.closest?.(".pinta__carta");
+    const { movio, muestras, carta } = arrastre;
     arrastre = null; caja.classList.remove("arrastrando");
-    ir(toco ? Number(toco.dataset.i) : Math.round(objetivo));
+    if (!movio) {
+      // Con el puntero capturado, e.target es el carrusel: la tarjeta tocada se guardó al empezar.
+      const c = carta;
+      if (!c) return ir(Math.round(objetivo));
+      const i = Number(c.dataset.i);
+      if (i === mod(Math.round(objetivo))) return abrirDetalle(PINTAS[i], c.querySelector(".marco"));
+      return irA(i);
+    }
+    const a = muestras[0], b = muestras[muestras.length - 1];
+    // Velocidad en tarjetas por milisegundo; con menos de 16 ms de muestra no es confiable y no se lanza.
+    const v = b.t - a.t >= 16 ? (b.x - a.x) / (b.t - a.t) / separacion() : 0;
+    vel = sujetar(-v * 16, -0.25, 0.25);
+    const lanza = sujetar(-v * 220, -2, 2);
+    ir(Math.round(pos + lanza));
   };
   caja.addEventListener("pointerup", soltar);
   caja.addEventListener("pointercancel", soltar);
+  // Rueda o panel táctil en horizontal (sin secuestrar el desplazamiento vertical).
+  let acumulado = 0, espera = 0;
+  caja.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    acumulado += e.deltaX;
+    if (Math.abs(acumulado) > 50 && performance.now() > espera) { paso(Math.sign(acumulado)); acumulado = 0; espera = performance.now() + 260; }
+  }, { passive: false });
   addEventListener("resize", colocar);
-  colocar(); anuncio();
+
+  // Una sola pista la primera vez que se ve: las tarjetas "respiran" hacia la izquierda para invitar a deslizar.
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    if (!quieto.matches) setTimeout(() => { vel = 0.11; mover(); }, 350);
+  }, { threshold: 0.6 }).observe(caja);
+
+  colocar(); anunciar();
 }
 
 /* ---------- 5. Catálogo con fotos reales ---------- */
